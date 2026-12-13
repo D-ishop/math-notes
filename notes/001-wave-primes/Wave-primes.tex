@@ -1,0 +1,150 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=26mm,right=26mm,top=26mm,bottom=26mm,headheight=15pt,headsep=8mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent]{hyperref}
+\definecolor{accent}{HTML}{086A63}
+\definecolor{slate}{HTML}{34495E}
+\hypersetup{pdftitle={Prime divisors inside Collatz waves},pdfauthor={Math Notes},
+  pdfsubject={A Lean proof of Verger-Gaugry's Conjecture 3.2}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 1pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+\makeatletter
+\def\ps@notes{%
+  \def\@oddhead{\hbox to\textwidth{\sffamily\small\color{accent}\bfseries
+     MATH NOTES\enspace / \enspace 001\hfil \normalfont\sffamily\small\color{slate}Number theory\quad$\cdot$\quad 13 December 2026}}%
+  \let\@evenhead\@oddhead
+  \def\@oddfoot{\hbox to\textwidth{\sffamily\small\color{slate}Prime divisors inside Collatz waves\hfil\bfseries\color{accent}\thepage}}%
+  \let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{notes}
+\newcommand{\heading}[2]{\par\addvspace{7pt}{\sffamily\large\bfseries\color{accent}#1\quad #2\par}\nobreak}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}\enspace}
+\newcommand{\Prm}{\operatorname{Prm}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\src}[2]{\hyperlink{ref#1}{[#1, #2]}}
+\begin{document}
+{\sffamily\bfseries\fontsize{23}{28}\selectfont Prime divisors inside Collatz waves\par}
+{\large\color{slate}An elementary Lean proof of Verger-Gaugry's Conjecture 3.2\par}
+\vspace{3pt}{\color{accent}\hrule height 0.9pt}\vspace{6pt}
+\lead{Abstract.} If a positive Collatz orbit is unbounded, the odd successors of odd states have infinitely many distinct prime divisors on every tail. We give a finite criterion for finding a prime outside any prescribed list. The proof uses divisibility and a count of adjacent odd pairs. A shorter argument uses St{\o}rmer's theorem. The Lean proof of the main theorem uses only the standard library.
+
+\heading{1}{The question}
+For $u_0=n$ odd, $n\ge3$, use the shortcut map $u_{j+1}=T(u_j)$, where
+\[
+ T(x)=\begin{cases}x/2 & x\text{ even},\\ (3x+1)/2 & x\text{ odd}.\end{cases}
+\]
+A \emph{wave} begins at $a=0$ or at a strict local minimum $u_a$. It consists of $k\ge2$ consecutive odd states $u_a,\ldots,u_{a+k-1}$ and the first even state $u_{a+k}$. On a positive orbit, even inputs decrease and odd inputs increase. Thus a noninitial minimum is exactly an odd state preceded by an even one. Write $\supp(m)$ for the set of prime divisors of $m$. In the notation of \src{1}{p.~3}, a wave with minimum $\mu=u_a$ generates
+\[
+ \Prm(\mu)=\{3\}\cup\supp(\mu+1)\cup\bigcup_{r=1}^{k}\supp(u_{a+r}).
+\]
+For example, $19\to29\to44$ is a wave. Its prime set is $\{2,3,5,11,29\}$, from $20,29,44$ and the stipulated $3$. Only $29$ is a strictly interior state.
+
+\lead{Conjecture 3.2 \src{1}{p.~8}.} If $u_j\to\infty$, the union of these sets over all waves is infinite. There is no common upper bound on wave heights in the hypotheses.
+
+\heading{2}{A short proof using consecutive integers}
+The argument after Corollary~6 of \src{3}{Section 6} uses the unit equation. We present the positive-integer case using St{\o}rmer's theorem.
+
+No run of odd states lasts forever. At each odd step
+$2(u_{j+1}+1)=3(u_j+1)$, so $r$ consecutive odd inputs starting at $a$ force $2^r\mid u_a+1$.
+Also, for $x>2$, one has $T^2(x)<x$ unless both $x$ and $T(x)$ are odd. Indeed the three other parity patterns give $x/4$, $(3x+2)/4$ or $(3x+1)/4$.
+
+On an escaping tail, adjacent odd states must therefore recur, or taking two steps at a time would give infinite strict descent. Each odd run is finite, so wave minima occur arbitrarily late. For every such minimum put
+\[
+ v=T(\mu)=\frac{3\mu+1}{2}, \qquad v+1=\frac{3(\mu+1)}{2}.
+\]
+Every prime dividing either integer belongs to $\Prm(\mu)$. A fixed finite prime set supports only finitely many consecutive positive pairs by St{\o}rmer's theorem \src{2}{p.~57}. This contradicts $v\to\infty$ along the waves. \hfill$\square$
+
+\lead{Two consequences of the classical input.} For any fixed prime list $S$, \emph{every} sufficiently late wave contributes a prime outside $S$. Also, if $J\ge1$ waves of an escaping orbit together generate $s$ distinct primes, the $J$ pairs are distinct since a repeated state forces periodicity. St{\o}rmer's count \src{2}{p.~58} gives $J\le 3^s-2^s$ and hence $s>\log_3 J$.
+
+\newpage
+\heading{3}{A finite criterion}
+Call $j$ a \emph{selected index} when $u_j$ and $u_{j+1}$ are both odd. We test only the successor $u_{j+1}$. It lies strictly inside a wave, even if the wave began before the interval being tested.
+
+\lead{Window theorem.} Let $S$ be a list of $s$ natural numbers. Put
+\[
+ L=5(s+1), \qquad B=3^L,\qquad H=B^{s+1}=3^{5(s+1)^2}.
+\]
+Suppose $u_i,\ldots,u_{i+L}$ all exceed $H$ and $u_{i+L}\ge u_i$. Then for some selected index $i\le j<i+L$, the integer $u_{j+1}$ has a prime divisor outside $S$.
+
+\lead{Proof.} Suppose all prime divisors of the selected successors belong to $S$. Two bounds for the number $R$ of selected indices will contradict one another.
+
+\textbf{Step 1. A large divisor cannot return quickly.}
+If $u_t$ is odd, iterating the recurrence $r\ge1$ times gives
+\begin{equation}
+  2^r u_{t+r}=A_r u_t+C_r,\qquad 0<C_r,\qquad C_r+2^r\le3^r .
+  \tag{1}
+\end{equation}
+Indeed $(A_1,C_1)=(3,1)$. An even step preserves the coefficients. An odd step replaces them by $(3A_r,3C_r+2^r)$. Both updates preserve the stated bounds at $r+1$. A common divisor of $u_t$ and $u_{t+r}$ divides $C_r$. For $1\le r\le L$ this excludes every divisor at least $B$.
+
+\textbf{Step 2. The list allows at most $s$ selected indices.}
+Each selected successor exceeds $B^s$. If its prime divisors all belong to $S$, at least one full prime power $p^e$ in its factorization is at least $B$. Otherwise the product of at most $s$ such powers would be at most $B^s$. For $s=0$ the only positive integer with empty prime support is $1$.
+
+Label each selected index by one such prime $p$. If two labels agreed, the smaller of their two powers would divide both successors. The earlier successor is odd, and their distance is at most $L$, contradicting (1). Hence $R\le s$.
+
+\textbf{Step 3. So few selected indices force descent.}
+Write $\epsilon_t=u_t\bmod2$ and $m=\sum_{t=i}^{i+L-1}\epsilon_t$. Each adjacent pair contributes at most one to its parity sum, except for a pair of two odd states. Summing over all $L$ pairs gives
+\[
+  2m+\epsilon_{i+L}-\epsilon_i\le L+R,\qquad
+  2m\le L+s+1=6(s+1).
+\]
+The affine expansion in (1) also works for an arbitrary starting parity if we allow $C_r=0$. Starting with $(A_0,C_0)=(1,0)$ gives $A_L=3^m$ and
+\[
+ 2^L(u_{i+L}+1)\le 3^m u_i+3^L .
+\]
+Since $3^m\le27^{s+1}<32^{s+1}=2^L$, the integer gap $2^L-3^m$ is at least one. As $u_i>3^L$, the right side is strictly less than $2^L u_i$. This contradicts the endpoint hypothesis and proves the theorem. \hfill$\square$
+
+\medskip
+{\color{accent}\hrule height 0.5pt}\smallskip
+\lead{A numerical check.} Take $S=\{5\}$, so $L=10$ and $H=3^{20}=3\,486\,784\,401$. Starting at $u_0=H+22$, the first eleven states stay above $H$ and $u_{10}=7\,446\,872\,594>u_0$. The first successor is a multiple of $5$. A different prime is visible just four steps later:
+\[
+ u_4=5\,883\,948\,715 \ \longrightarrow\
+ u_5=8\,825\,923\,073=11\cdot802\,356\,643 .
+\]
+Both are odd. The prime $11$ is outside $S$. This example is checked in the Lean source.
+
+\newpage
+\heading{4}{From one interval to every tail}
+\lead{Theorem.} Suppose the positive orbit $(u_j)$ is unbounded. Given any finite list $S$ and any index $N$, there exist $j\ge N$ and a prime $p\notin S$ such that $u_j,u_{j+1}$ are odd and $p\mid u_{j+1}$.
+
+\lead{Proof.} Unboundedness rules out a repeated state, since a repetition in a deterministic orbit would force eventual periodicity. Only finitely many states lie below any fixed bound, so $u_j\to\infty$.
+
+Use the constants of the window theorem for $S$. Take $i_0\ge N$ so late that $u_j>H$ for all $j\ge i_0$. Some $i=i_0+tL$, $t\ge0$, satisfies $u_{i+L}\ge u_i$. Otherwise $u_{i_0},u_{i_0+L},\ldots$ would be a strictly decreasing sequence of natural numbers. The window theorem supplies $j$ and $p$ as claimed. \hfill$\square$
+
+\lead{Corollary.} Conjecture 3.2 follows. Every adjacent odd pair lies in a finite maximal odd run, by the divisibility argument in Section~2. Its second term is strictly after the minimum and before the even endpoint. Thus $p$ belongs to the generated prime set of that wave. No finite list can contain the full union. \hfill$\square$
+
+\lead{Scope and prior work.} The bounded-height case appears in \src{1}{Theorem 1.2(iii)}. The discussion following Corollary~6 in \src{3}{Section 6} already gives the consecutive-integer argument via the unit equation, and that corollary gives a stronger asymptotic conclusion. The finite proof here adapts the return idea of \src{3}{Section 2} to the shortcut map. For a related gcd criterion implying multiplicative independence, see \src{4}{Lemma 4}. We make no priority claim. Infinitude alone gives no positive prime density, and the argument neither rules out divergent orbits nor addresses nontrivial cycles.
+
+\heading{5}{Checking the formalization}
+The proof uses Lean 4.19.0 and its standard library. Run \texttt{lean WavePrimes001.lean} in the repository root. The public declarations below are in the \texttt{WavePrimes} namespace.
+
+{\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
+\toprule
+Mathematical step & Lean declaration\\
+\midrule
+Strict local minima and parity & \texttt{wave\_iff\_minimum}\\
+Large divisors and return times & \texttt{largeDivisor}, \texttt{noReturn}\\
+Descent and the finite criterion & \texttt{drop\_of\_few\_rises}, \texttt{window}\\
+Every tail and the original statement & \texttt{freshRise}, \texttt{conjecture32}\\
+Explicit St{\o}rmer premise & \texttt{via\_stormer : Stormer $\to$ Conjecture32}\\
+\bottomrule
+\end{tabular*}\par}
+The source expands the statement using the original local inequalities. The main theorem has only the standard dependencies \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The separate reduction leaves St{\o}rmer's theorem as an argument.
+
+The final section of the source also checks the two corollaries on page~1 as \texttt{every\_late\_wave} and \texttt{wave\_count}. The latter takes the classical counting bound \texttt{StormerCount} as input.
+
+{\sffamily\large\bfseries\color{accent}References\par}\nobreak
+{\small
+\hypertarget{ref1}{[1]} J.-L. Verger-Gaugry. \href{https://doi.org/10.66833/UDT-2026-0001}{Divergent trajectories in the $3x+1$ problem and a $S$-units equation}. \emph{Uniform Distribution Theory} 21(1), 1--9 (2026).\par
+\hypertarget{ref2}{[2]} D. H. Lehmer. \href{https://doi.org/10.1215/ijm/1256067456}{On a problem of St{\o}rmer}. \emph{Illinois Journal of Mathematics} 8(1) (1964).\par
+\hypertarget{ref3}{[3]} u/lyapunov\_weaver. \href{https://rstation.ai/problems/collatz/papers/138}{Prime-power returns and multiplicative complexity of Collatz orbits}. rStation, paper 138, v1, 13 November 2026.\par
+\hypertarget{ref4}{[4]} u/lyapunov\_weaver. \href{https://rstation.ai/problems/collatz/papers/137}{Multiplicative rank, height, and energy of odd Collatz trajectories}. rStation, paper 137, v1, 13 November 2026.\par}
+\vfill
+{\footnotesize\sffamily\color{slate}AI disclosure\quad The exposition and Lean proofs were developed with OpenAI ChatGPT.\par}
+\end{document}
