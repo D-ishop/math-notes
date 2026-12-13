@@ -1,0 +1,76 @@
+name: Verify Math Notes
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_001:
+        type: boolean
+        description: Publish note 001 v1 with its PDF and checked Lean file
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    name: Lean 4.19 and axiom audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check and unpack the pinned Linux toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fx 'leanprover/lean4:v4.19.0' lean-toolchain
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o lean.tar.zst https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum -c -
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Check note 001 and its expanded statement
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lean -DwarningAsError=true WavePrimes001.lean | tee audit.log
+          for result in conjecture32 conjecture32_expanded window freshRise arbitrarily_large via_stormer every_late_wave wave_count; do
+            expected='[propext, Classical.choice, Quot.sound]'
+            case "$result" in
+              every_late_wave|wave_count) expected='[propext, Quot.sound]' ;;
+            esac
+            grep -Fxq "'WavePrimes.$result' depends on axioms: $expected" audit.log
+          done
+
+  release:
+    name: Publish the first edition of note 001
+    needs: lean
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_001 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Typeset the English note
+        working-directory: notes/001-wave-primes
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends texlive-xetex texlive-fonts-recommended texlive-latex-extra lmodern
+          xelatex -no-shell-escape -halt-on-error -interaction=nonstopmode Wave-primes.tex
+          xelatex -no-shell-escape -halt-on-error -interaction=nonstopmode Wave-primes.tex
+          test -s Wave-primes.pdf
+      - name: Attach the PDF and the checked source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create note-001-v1 notes/001-wave-primes/Wave-primes.pdf WavePrimes001.lean \
+            --target "$GITHUB_SHA" \
+            --title '001 · Prime divisors inside Collatz waves' \
+            --notes 'An AI-assisted elementary Lean 4 formalization of a known implication, with references and an explicit finite-window proof. No priority claim. This result leaves the Collatz conjecture open. See the repository README for the Chinese explanation, prior work and verification command.'
